@@ -1,0 +1,44 @@
+{
+  "actorSpecification": 1,
+  "fields": {},
+  "views": {
+    "overview": {
+      "title": "Enriched Domains",
+      "transformation": {
+        "fields": [
+          "domain",
+          "status",
+          "companyName",
+          "primaryEmail",
+          "emails",
+          "phones",
+          "emailProvider",
+          "hasValidMx",
+          "linkedin",
+          "twitter",
+          "cms",
+          "ecommerce",
+          "technologies"
+        ]
+      },
+      "display": {
+        "component": "table",
+        "properties": {
+          "domain": { "label": "Domain", "format": "text" },
+          "status": { "label": "Status", "format": "text" },
+          "companyName": { "label": "Company", "format": "text" },
+          "primaryEmail": { "label": "Primary Email", "format": "text" },
+          "emails": { "label": "All Emails", "format": "array" },
+          "phones": { "label": "Phones", "format": "array" },
+          "emailProvider": { "label": "Email Provider", "format": "text" },
+          "hasValidMx": { "label": "Valid MX", "format": "boolean" },
+          "linkedin": { "label": "LinkedIn", "format": "link" },
+          "twitter": { "label": "X / Twitter", "format": "link" },
+          "cms": { "label": "CMS", "format": "text" },
+          "ecommerce": { "label": "E-commerce", "format": "text" },
+          "technologies": { "label": "Technologies", "format": "array" }
+        }
+      }
+    }
+  }
+}

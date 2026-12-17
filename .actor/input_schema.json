@@ -1,0 +1,68 @@
+{
+  "title": "Website Contact, Email & Tech Stack Enricher Input",
+  "type": "object",
+  "schemaVersion": 1,
+  "properties": {
+    "domains": {
+      "title": "Domains or website URLs",
+      "type": "array",
+      "description": "List of bare domains (e.g. `stripe.com`) or full website URLs (`https://apify.com`). Leave empty to run the built-in 3-domain sample (`apify.com`, `supabase.com`, `allbirds.com`).",
+      "editor": "stringList",
+      "default": [],
+      "prefill": [
+        "apify.com",
+        "supabase.com",
+        "allbirds.com"
+      ]
+    },
+    "startUrls": {
+      "title": "Start URLs (compatible with Google Maps / Scraper outputs)",
+      "type": "array",
+      "description": "Optional standard Apify `[{ \"url\": \"https://...\" }]` list, automatically merged and deduplicated with `domains`.",
+      "editor": "requestListSources",
+      "default": []
+    },
+    "maxPagesPerDomain": {
+      "title": "Max pages crawled per domain",
+      "type": "integer",
+      "description": "Homepage plus automatically discovered high-signal subpages (`/contact`, `/about`, `/team`, `/imprint`, `/careers`). Billing is flat per enriched domain regardless of pages crawled.",
+      "default": 3,
+      "minimum": 1,
+      "maximum": 8
+    },
+    "includeDnsIntel": {
+      "title": "Include DNS MX / SPF / DMARC & SaaS TXT signals",
+      "type": "boolean",
+      "description": "Runs native DNS lookups to verify MX records, identify email provider (Google Workspace, Microsoft 365, Zoho, etc.), check SPF/DMARC policy, and extract B2B SaaS verification signals (Slack, Atlassian, Stripe, Salesforce, OpenAI, etc.).",
+      "default": true
+    },
+    "includeTechStack": {
+      "title": "Detect 100+ website & SaaS technologies",
+      "type": "boolean",
+      "description": "Fingerprints CMS, e-commerce platform, CDN/hosting, analytics, ad pixels, CRM/marketing, live chat, and payment stack from HTTP headers, HTML, and DNS TXT records.",
+      "default": true
+    },
+    "concurrency": {
+      "title": "Parallel domain concurrency",
+      "type": "integer",
+      "description": "Number of domains enriched simultaneously (pure HTTP, zero browser overhead).",
+      "default": 8,
+      "minimum": 1,
+      "maximum": 25
+    },
+    "timeoutMs": {
+      "title": "Per-page HTTP timeout (ms)",
+      "type": "integer",
+      "description": "Timeout in milliseconds for each page fetch.",
+      "default": 12000,
+      "minimum": 4000,
+      "maximum": 30000
+    },
+    "maxItems": {
+      "title": "Max domains to process (optional cap)",
+      "type": "integer",
+      "description": "Optional limit on total domains processed from the input list.",
+      "minimum": 1
+    }
+  }
+}

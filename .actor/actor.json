@@ -1,0 +1,13 @@
+{
+  "actorSpecification": 1,
+  "name": "website-contact-email-tech-enricher",
+  "title": "Website Contact, Email, Phone & Tech Stack Enricher ($2.5/1k)",
+  "description": "Fast pure-HTTP B2B domain enricher: extract verified emails (including Cloudflare-obfuscated), phones, LinkedIn/social profiles, contact & careers pages, DNS MX/SPF/DMARC email provider (Google Workspace / Microsoft 365), and 100+ website + DNS TXT tech stack signals in one pass. Pay $2.50/1k enriched domains — unreachable or blocked sites are free ($0). MCP & n8n ready.",
+  "version": "1.0",
+  "buildTag": "latest",
+  "input": "./input_schema.json",
+  "output": "./output_schema.json",
+  "storages": {
+    "dataset": "./dataset_schema.json"
+  }
+}

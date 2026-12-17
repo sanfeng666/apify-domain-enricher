@@ -1,0 +1,9 @@
+{
+  "pricingPerEvent": {
+    "domain-enriched": {
+      "eventTitle": "Enriched domain",
+      "eventDescription": "Flat fee per successfully fetched and enriched domain (includes up to 8 crawled pages, DNS MX/SPF/DMARC check, and 100+ tech stack signals). Blocked or unreachable domains are free ($0).",
+      "eventPriceUsd": 0.0025
+    }
+  }
+}

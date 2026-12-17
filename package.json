@@ -1,0 +1,16 @@
+{
+  "name": "website-contact-email-tech-enricher",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Fast pure-HTTP B2B Website Contact, Email, Phone, Social, DNS MX/SPF/DMARC & Tech Stack Enricher for Apify Store and MCP AI Agents.",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "node src/main.js",
+    "test": "node tests/run-tests.mjs",
+    "smoke": "node tests/live-smoke.mjs"
+  },
+  "dependencies": {
+    "apify": "^4.0.0",
+    "cheerio": "^1.0.0"
+  }
+}
