@@ -13,11 +13,12 @@ const DEFAULT_SAMPLE_DOMAINS = ["apify.com", "supabase.com", "allbirds.com"];
 async function safeCharge(eventName, count = 1) {
   try {
     if (typeof Actor.charge === "function") {
-      await Actor.charge({ eventName, count });
+      return (await Actor.charge({ eventName, count })) || { eventChargeLimitReached: false };
     }
   } catch (err) {
     log.debug(`PPE charge skipped locally (${eventName}): ${err.message}`);
   }
+  return { eventChargeLimitReached: false };
 }
 
 export function collectInputTargets(input = {}) {
@@ -42,12 +43,12 @@ export function collectInputTargets(input = {}) {
   return unique;
 }
 
-async function runPool(items, concurrency, worker) {
+async function runPool(items, concurrency, shouldStop, worker) {
   const results = new Array(items.length);
   let cursor = 0;
 
   async function next() {
-    while (cursor < items.length) {
+    while (cursor < items.length && !shouldStop()) {
       const idx = cursor++;
       results[idx] = await worker(items[idx], idx);
     }
@@ -106,38 +107,54 @@ export async function runActor() {
       startedAt: new Date().toISOString(),
     };
 
-    await runPool(targets, concurrency, async (rawTarget) => {
-      const record = await enrichSingleTarget(rawTarget, {
-        maxPagesPerDomain,
-        includeDnsIntel,
-        includeTechStack,
-        timeoutMs,
-      });
+    let budgetExhausted = false;
 
-      const { billable, ...publicRecord } = record;
-      await Actor.pushData(publicRecord);
+    await runPool(
+      targets,
+      concurrency,
+      () => budgetExhausted,
+      async (rawTarget) => {
+        if (budgetExhausted) return;
+        const record = await enrichSingleTarget(rawTarget, {
+          maxPagesPerDomain,
+          includeDnsIntel,
+          includeTechStack,
+          timeoutMs,
+        });
 
-      if (record.status === "enriched") summary.enrichedCount++;
-      else if (record.status === "dns_only") summary.dnsOnlyCount++;
-      else if (record.status === "unreachable") summary.unreachableCount++;
-      else summary.invalidCount++;
+        const { billable, ...publicRecord } = record;
+        await Actor.pushData(publicRecord);
 
-      if (record.emails?.length > 0) {
-        summary.domainsWithEmail++;
-        summary.totalEmailsFound += record.emails.length;
+        if (record.status === "enriched") summary.enrichedCount++;
+        else if (record.status === "dns_only") summary.dnsOnlyCount++;
+        else if (record.status === "unreachable") summary.unreachableCount++;
+        else summary.invalidCount++;
+
+        if (record.emails?.length > 0) {
+          summary.domainsWithEmail++;
+          summary.totalEmailsFound += record.emails.length;
+        }
+        if (record.phones?.length > 0) summary.domainsWithPhone++;
+        if (record.hasValidMx) summary.domainsWithValidMx++;
+
+        if (billable) {
+          const chargeRes = await safeCharge("domain-enriched", 1);
+          summary.billableEventsCharged++;
+          if (chargeRes?.eventChargeLimitReached) {
+            budgetExhausted = true;
+            log.info("Max total charge budget reached; stopping enrichment cleanly.");
+          }
+        }
       }
-      if (record.phones?.length > 0) summary.domainsWithPhone++;
-      if (record.hasValidMx) summary.domainsWithValidMx++;
-
-      if (billable) {
-        await safeCharge("domain-enriched", 1);
-        summary.billableEventsCharged++;
-      }
-    });
+    );
 
     summary.finishedAt = new Date().toISOString();
     await Actor.setValue("SUMMARY", summary);
     log.info("Domain enrichment batch complete", summary);
+    const statusText = `Enriched ${summary.enrichedCount}/${summary.totalTargets} domains (${summary.domainsWithEmail} with email, ${summary.domainsWithValidMx} valid MX)`;
+    if (typeof Actor.setStatusMessage === "function") {
+      await Actor.setStatusMessage(statusText);
+    }
     await Actor.exit();
   } catch (err) {
     log.exception(err, "Domain enrichment Actor failed");

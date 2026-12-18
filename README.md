@@ -86,3 +86,60 @@ You can also pass standard Apify `startUrls` (`[{ "url": "https://example.com" }
 - **`domain-enriched`**: `$0.0025` per successfully enriched domain (`$2.50 / 1,000 domains`).
 - **No startup fee**.
 - **No charge for failed, timed-out, or bot-blocked domains** (`status: "dns_only"` or `"unreachable"`).
+- **Automatic budget protection**: Respects Apify `maxTotalChargeUsd` (`eventChargeLimitReached`) and stops cleanly when your run budget cap is reached.
+
+## Popular Use Cases
+
+- **Google Maps & Local Lead Enrichment**: Pipe website URLs directly from Google Maps Scraper via `startUrls` to extract verified contact emails, phone numbers, social links, and booking URLs (`Calendly` / `Cal.com`).
+- **Outbound Sales & Cold Email Deliverability**: Filter prospects by `hasValidMx`, `emailProvider` (`Google Workspace` vs `Microsoft 365`), `hasSpf`, and `dmarcPolicy` before importing into Instantly, Smartlead, or HubSpot.
+- **Technographic ICP Qualification**: Identify accounts running specific stacks (`Shopify`, `HubSpot`, `Stripe`, `Salesforce`, `Intercom`, `Cloudflare`, `OpenAI Enterprise`, `Atlassian`) via both HTML signatures and public DNS TXT verification records.
+- **AI Agent & MCP Enrichment Tool**: Give Claude Desktop, Cursor, or LangGraph agents instant company contact + tech stack research via Apify MCP (`https://mcp.apify.com`).
+
+## Integrations (MCP, n8n, Make, API)
+
+### Apify MCP Server (Claude Desktop / Cursor / AI Agents)
+
+Connect to `https://mcp.apify.com` and enable Actor `dreamy_dobsonfly/apify-domain-enricher`:
+
+```json
+{
+  "mcpServers": {
+    "apify": {
+      "url": "https://mcp.apify.com/?actors=dreamy_dobsonfly/apify-domain-enricher"
+    }
+  }
+}
+```
+
+### Node.js / REST API Quickstart
+
+```bash
+curl -X POST "https://api.apify.com/v2/acts/dreamy_dobsonfly~apify-domain-enricher/run-sync-get-dataset-items?token=YOUR_APIFY_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "domains": ["apify.com", "supabase.com", "allbirds.com"],
+    "maxPagesPerDomain": 3,
+    "includeDnsIntel": true,
+    "includeTechStack": true
+  }'
+```
+
+### n8n / Make Workflow Pattern
+
+1. Trigger from Google Sheets, HubSpot, Airtable, or a Google Maps Scraper run.
+2. Call the **Apify -> Run Actor** node with `dreamy_dobsonfly/apify-domain-enricher` and pass `domains` (or `startUrls`).
+3. Route rows with `hasValidMx === true && primaryEmail` directly into your CRM or outbound sequencer.
+
+## FAQ
+
+**Does crawling multiple pages (`/contact`, `/about`, `/team`) cost more?**
+No. Billing is flat per enriched domain (`$0.0025`). Crawling 1 to 8 pages on a single domain still counts as 1 event.
+
+**What if a website blocks bots or times out?**
+You pay `$0`. The Actor still returns any public DNS MX/SPF/DMARC and DNS TXT SaaS signals it collected (`status: "dns_only"` or `"unreachable"`).
+
+**How does it handle Cloudflare email obfuscation?**
+It decodes Cloudflare `/cdn-cgi/l/email-protection` `data-cfemail` hex strings as well as common `[at]` / `[dot]` patterns and filters out image filenames, Sentry DSNs, and placeholder addresses.
+
+**How fast is it?**
+Pure Node.js HTTP + native DNS runs in 256 MB RAM without launching Chrome, enriching typical batches of 3–20 domains in seconds at up to `concurrency: 25`.
