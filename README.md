@@ -126,9 +126,16 @@ curl -X POST "https://api.apify.com/v2/acts/dreamy_dobsonfly~apify-domain-enrich
 
 ### n8n / Make Workflow Pattern
 
+Import our ready-to-run sanitized n8n template directly: [`templates/n8n-b2b-lead-enrichment-workflow.json`](./templates/n8n-b2b-lead-enrichment-workflow.json) (and MCP snippet [`templates/mcp-claude-cursor.json`](./templates/mcp-claude-cursor.json)).
+
 1. Trigger from Google Sheets, HubSpot, Airtable, or a Google Maps Scraper run.
-2. Call the **Apify -> Run Actor** node with `dreamy_dobsonfly/apify-domain-enricher` and pass `domains` (or `startUrls`).
+2. Call the **Apify -> Run Actor** (or built-in HTTP Request) node with `dreamy_dobsonfly/apify-domain-enricher` and pass `domains` (or `startUrls`).
 3. Route rows with `hasValidMx === true && primaryEmail` directly into your CRM or outbound sequencer.
+
+### Live Public Example Tasks (Run in 1 Click)
+
+- [B2B SaaS Email, MX & Tech Stack Enricher](https://apify.com/dreamy_dobsonfly/apify-domain-enricher/examples/b2b-saas-email-mx-tech-stack-enricher)
+- [Shopify Store Contact, Email & Stack Finder](https://apify.com/dreamy_dobsonfly/apify-domain-enricher/examples/shopify-store-contact-email-stack-finder)
 
 ## FAQ
 

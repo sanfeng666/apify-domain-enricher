@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "apify-domain-enricher": {
+      "url": "https://mcp.apify.com/?actors=dreamy_dobsonfly/apify-domain-enricher",
+      "headers": {
+        "Authorization": "Bearer YOUR_APIFY_TOKEN"
+      }
+    }
+  }
+}
