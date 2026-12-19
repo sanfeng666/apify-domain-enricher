@@ -16,7 +16,7 @@ Fast, pure-HTTP B2B domain enricher that turns a list of company domains or URLs
 | Category | Fields |
 | :--- | :--- |
 | **Contacts** | `primaryEmail`, `emails[]`, `emailsDetailed[]` (category, domain match, source), `phones[]`, `contactPageUrl`, `imprintPageUrl`, `bookingUrl` (Calendly / Cal.com) |
-| **DNS & Email Deliverability** | `hasValidMx`, `emailProvider` (`Google Workspace`, `Microsoft 365`, etc.), `mxRecords[]`, `hasSpf`, `hasDmarc`, `dmarcPolicy` (`reject` / `quarantine` / `none`) |
+| **DNS & Domain Mail Routing** | `hasValidMx`, `hasNullMx` (RFC 7505 `0 .`), `hasImplicitMxFallback` (RFC 5321 A/AAAA), `mailRoutingStatus` (`explicit_mx` / `implicit_a_aaaa` / `null_mx` / `none`), `emailProvider` (`Google Workspace`, `Microsoft 365`, etc.), `mxRecords[]`, `hasSpf`, `hasDmarc`, `dmarcPolicy` (`reject` / `quarantine` / `none`) |
 | **Socials & Hiring** | `linkedin`, `twitter`, `instagram`, `facebook`, `youtube`, `github`, `whatsapp`, `socials{}`, `careersPageUrl`, `atsDetected[]` (Greenhouse, Lever, Ashby, Workday, etc.) |
 | **Tech Stack (100+ signatures)** | `cms`, `ecommerce`, `cdnHosting[]`, `analytics[]`, `crmMarketing[]`, `chatSupport[]`, `payments[]`, `adsPixels[]`, `technologies[]` |
 | **Company Metadata** | `companyName`, `pageTitle`, `metaDescription`, `language`, `address`, `country`, `pricingPageUrl` |
@@ -147,6 +147,9 @@ You pay `$0`. The Actor still returns any public DNS MX/SPF/DMARC and DNS TXT Sa
 
 **How does it handle Cloudflare email obfuscation?**
 It decodes Cloudflare `/cdn-cgi/l/email-protection` `data-cfemail` hex strings as well as common `[at]` / `[dot]` patterns and filters out image filenames, Sentry DSNs, and placeholder addresses.
+
+**Does `hasValidMx` verify individual mailboxes or catch-all status?**
+No. DNS checks validate **domain-level mail routing** (explicit MX, RFC 7505 Null MX `0 .` rejection, RFC 5321 A/AAAA implicit fallback, SPF, and DMARC policy) without opening SMTP connections. For individual mailbox verification or catch-all detection before cold email sends, pipe `primaryEmail` rows where `hasValidMx === true` into a dedicated SMTP verifier.
 
 **How fast is it?**
 Pure Node.js HTTP + native DNS runs in 256 MB RAM without launching Chrome, enriching typical batches of 3–20 domains in seconds at up to `concurrency: 25`.

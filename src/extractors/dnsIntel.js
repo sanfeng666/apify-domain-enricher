@@ -105,9 +105,48 @@ export function extractSaasFromTxt(txtRecords) {
   return found;
 }
 
+export function classifyMxRecords(rawMxRecords) {
+  if (!Array.isArray(rawMxRecords) || rawMxRecords.length === 0) {
+    return { hasNullMx: false, hasValidMx: false, mxRecords: [], emailProvider: null };
+  }
+
+  // RFC 7505 Null MX: priority 0 with root "." (Node dns.resolveMx often returns "" or ".")
+  const hasNullMx = rawMxRecords.some((r) => {
+    if (!r) return false;
+    const ex = String(r.exchange ?? "").trim();
+    return Number(r.priority) === 0 && (ex === "" || ex === ".");
+  });
+
+  if (hasNullMx) {
+    return { hasNullMx: true, hasValidMx: false, mxRecords: [], emailProvider: null };
+  }
+
+  const validMx = rawMxRecords
+    .filter((r) => {
+      if (!r) return false;
+      const ex = String(r.exchange ?? "").trim();
+      return ex.length > 0 && ex !== ".";
+    })
+    .sort((a, b) => (a.priority ?? 999) - (b.priority ?? 999));
+
+  if (validMx.length === 0) {
+    return { hasNullMx: false, hasValidMx: false, mxRecords: [], emailProvider: null };
+  }
+
+  return {
+    hasNullMx: false,
+    hasValidMx: true,
+    mxRecords: validMx.slice(0, 5).map((r) => String(r.exchange).trim().toLowerCase().replace(/\.$/, "")),
+    emailProvider: identifyEmailProvider(validMx),
+  };
+}
+
 export async function inspectDomainDns(rootDomain, { timeoutMs = 6000 } = {}) {
   const result = {
     hasValidMx: false,
+    hasNullMx: false,
+    hasImplicitMxFallback: false,
+    mailRoutingStatus: "none",
     emailProvider: null,
     mxRecords: [],
     hasSpf: false,
@@ -125,13 +164,31 @@ export async function inspectDomainDns(rootDomain, { timeoutMs = 6000 } = {}) {
   ]);
 
   if (mxRes.status === "fulfilled" && Array.isArray(mxRes.value)) {
-    const validMx = mxRes.value
-      .filter((r) => r && r.exchange && r.exchange !== ".")
-      .sort((a, b) => a.priority - b.priority);
-    if (validMx.length > 0) {
-      result.hasValidMx = true;
-      result.mxRecords = validMx.slice(0, 5).map((r) => r.exchange.toLowerCase().replace(/\.$/, ""));
-      result.emailProvider = identifyEmailProvider(validMx);
+    const mxInfo = classifyMxRecords(mxRes.value);
+    result.hasNullMx = mxInfo.hasNullMx;
+    result.hasValidMx = mxInfo.hasValidMx;
+    result.mxRecords = mxInfo.mxRecords;
+    result.emailProvider = mxInfo.emailProvider;
+    if (mxInfo.hasNullMx) {
+      result.mailRoutingStatus = "null_mx";
+    } else if (mxInfo.hasValidMx) {
+      result.mailRoutingStatus = "explicit_mx";
+    }
+  }
+
+  // RFC 5321 Section 5.1: if no MX exists (and domain did NOT publish RFC 7505 Null MX),
+  // check A / AAAA records as implicit mail-routing fallback.
+  if (!result.hasValidMx && !result.hasNullMx) {
+    const [aRes, aaaaRes] = await Promise.allSettled([
+      withTimeout(dns.resolve4(rootDomain), Math.min(timeoutMs, 3000)),
+      withTimeout(dns.resolve6(rootDomain), Math.min(timeoutMs, 3000)),
+    ]);
+    const hasAddressRecord =
+      (aRes.status === "fulfilled" && Array.isArray(aRes.value) && aRes.value.length > 0) ||
+      (aaaaRes.status === "fulfilled" && Array.isArray(aaaaRes.value) && aaaaRes.value.length > 0);
+    if (hasAddressRecord) {
+      result.hasImplicitMxFallback = true;
+      result.mailRoutingStatus = "implicit_a_aaaa";
     }
   }
 

@@ -11,7 +11,7 @@ import {
   extractSocialsAndLinks,
   isValidBusinessEmail,
 } from "../src/extractors/contacts.js";
-import { extractSaasFromTxt, identifyEmailProvider, parseDmarcPolicy } from "../src/extractors/dnsIntel.js";
+import { classifyMxRecords, extractSaasFromTxt, identifyEmailProvider, parseDmarcPolicy } from "../src/extractors/dnsIntel.js";
 import { detectTechStack } from "../src/extractors/techStack.js";
 import { collectInputTargets } from "../src/main.js";
 import { assertSafeHttpUrl, extractRootDomain, normalizeTarget } from "../src/utils/url.js";
@@ -174,7 +174,7 @@ await test("Tech stack & DNS SaaS fingerprinting", () => {
   assert.ok(tech.technologies.includes("Atlassian (Jira/Confluence)"));
 });
 
-await test("DNS MX email provider & DMARC policy parsing", () => {
+await test("DNS MX email provider, RFC 7505 Null MX & DMARC policy parsing", () => {
   assert.equal(
     identifyEmailProvider([{ priority: 1, exchange: "aspmx.l.google.com" }]),
     "Google Workspace"
@@ -183,6 +183,23 @@ await test("DNS MX email provider & DMARC policy parsing", () => {
     identifyEmailProvider([{ priority: 0, exchange: "acme-com.mail.protection.outlook.com" }]),
     "Microsoft 365"
   );
+  assert.deepEqual(classifyMxRecords([{ priority: 0, exchange: "" }]), {
+    hasNullMx: true,
+    hasValidMx: false,
+    mxRecords: [],
+    emailProvider: null,
+  });
+  assert.deepEqual(classifyMxRecords([{ priority: 0, exchange: "." }]), {
+    hasNullMx: true,
+    hasValidMx: false,
+    mxRecords: [],
+    emailProvider: null,
+  });
+  const okMx = classifyMxRecords([{ priority: 10, exchange: "ASPMX.L.GOOGLE.COM." }]);
+  assert.equal(okMx.hasNullMx, false);
+  assert.equal(okMx.hasValidMx, true);
+  assert.equal(okMx.emailProvider, "Google Workspace");
+  assert.deepEqual(okMx.mxRecords, ["aspmx.l.google.com"]);
   assert.deepEqual(parseDmarcPolicy(["v=DMARC1; p=reject; rua=mailto:dmarc@acme.io"]), {
     hasDmarc: true,
     dmarcPolicy: "reject",
