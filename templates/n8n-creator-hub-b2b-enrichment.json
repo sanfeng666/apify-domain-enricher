@@ -1,0 +1,441 @@
+{
+  "name": "B2B Domain Lead Enrichment (Emails, DNS MX/DMARC & 100+ Tech Stack) — Google Sheets to Slack",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## B2B Domain Lead Enrichment Pipeline\n\nTurns raw prospect domains in **Google Sheets** (e.g. from Google Maps Scraper, Apollo, or CRM exports) into qualified, CRM-ready leads in a single pure-HTTP pass:\n- **Contacts**: De-obfuscates Cloudflare `data-cfemail` & `[at]`/`[dot]` emails, phones, LinkedIn/social profiles, contact & careers pages, Calendly/Cal.com links.\n- **DNS Mail Routing**: Checks explicit MX, **RFC 7505 Null MX** (`0 .`), **RFC 5321** A/AAAA fallback, SPF, DMARC policy, and email host (`Google Workspace`, `Microsoft 365`, etc.).\n- **Tech Stack**: Fingerprints 100+ HTML & DNS TXT SaaS signals (`Shopify`, `HubSpot`, `Stripe`, `Salesforce`, `Slack`, `Atlassian`, `OpenAI Enterprise`).\n\n*Powered by pure-HTTP Apify Actor `dreamy_dobsonfly/apify-domain-enricher` ($2.50/1k enriched domains, $0 for unreachable/blocked sites; Apify Free $5/mo tier covers ~2,000 domains/month).*",
+        "height": 340,
+        "width": 520,
+        "color": 4
+      },
+      "id": "note-overview-101",
+      "name": "Sticky Note — Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-260, -140]
+    },
+    {
+      "parameters": {
+        "content": "## 2-Minute Setup Checklist\n\n1. **Apify Header Auth Credential**: In **Enrich Domains via Apify**, create a `Header Auth` credential:\n   - Name: `Authorization`\n   - Value: `Bearer YOUR_APIFY_TOKEN` (from Apify Console -> Settings -> Integrations)\n2. **Google Sheet**: Create a sheet with a tab named `Prospects` containing at least a `domain` column (plus an empty `enrichment_status` column) and select it in all Google Sheets nodes.\n3. **Slack (Optional)**: Select a target Slack channel in **Notify Sales on Hot Leads** (or disable that node if you only want Google Sheets output).\n\nActor page: https://apify.com/dreamy_dobsonfly/apify-domain-enricher",
+        "height": 320,
+        "width": 480,
+        "color": 5
+      },
+      "id": "note-setup-102",
+      "name": "Sticky Note — Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [320, -140]
+    },
+    {
+      "parameters": {
+        "content": "## Lead Qualification & Routing Logic\n\n- **Qualified Branch (`True`)**: `hasValidMx === true`, `hasNullMx !== true`, and `primaryEmail` extracted -> writes enriched columns back to Google Sheets.\n- **Hot ICP Alert**: Leads running `Google Workspace` or `Microsoft 365` with >= 4 detected SaaS/tech signals (or active ATS hiring links) are tagged `hot` and posted to Slack.\n- **Needs Review Branch (`False`)**: Unreachable, bot-blocked, or RFC 7505 Null-MX domains are still logged with `mail_routing_status` and DNS TXT signals so no row is lost.\n\n*Note: DNS checks verify domain-level mail routing, not individual SMTP mailbox existence or catch-all status.*",
+        "height": 320,
+        "width": 500,
+        "color": 6
+      },
+      "id": "note-routing-103",
+      "name": "Sticky Note — Routing & Scoring",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [860, -140]
+    },
+    {
+      "parameters": {},
+      "id": "trigger-manual-101",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [-240, 320]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "trigger-schedule-101",
+      "name": "Daily 9 AM Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [-240, 500]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Prospects"
+        },
+        "options": {}
+      },
+      "id": "sheets-read-101",
+      "name": "Read Prospect Domains",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [20, 400]
+    },
+    {
+      "parameters": {
+        "jsCode": "const MAX_BATCH = 50;\nconst seen = new Set();\nconst domains = [];\n\nfor (const item of items) {\n  const row = item.json || {};\n  if (row.enrichment_status && String(row.enrichment_status).trim() !== '') {\n    continue;\n  }\n  const raw = String(row.domain || row.website || row.url || '').trim();\n  if (!raw) continue;\n  const clean = raw\n    .replace(/^https?:\\/\\//i, '')\n    .replace(/^www\\./i, '')\n    .split(/[\\/?#]/)[0]\n    .toLowerCase();\n  if (!clean || !clean.includes('.') || seen.has(clean)) continue;\n  seen.add(clean);\n  domains.push(clean);\n  if (domains.length >= MAX_BATCH) break;\n}\n\nreturn [{\n  json: {\n    domains,\n    domainCount: domains.length,\n    maxPagesPerDomain: 3,\n    includeDnsIntel: true,\n    includeTechStack: true,\n    concurrency: 8\n  }\n}];"
+      },
+      "id": "code-batch-101",
+      "name": "Clean & Batch Pending Domains",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [260, 400]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-domain-count",
+              "leftValue": "={{ $json.domainCount }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-has-domains-101",
+      "name": "Has Pending Domains?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [500, 400]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/dreamy_dobsonfly~apify-domain-enricher/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ domains: $json.domains, maxPagesPerDomain: $json.maxPagesPerDomain, includeDnsIntel: $json.includeDnsIntel, includeTechStack: $json.includeTechStack, concurrency: $json.concurrency }) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "http-apify-enrich-101",
+      "name": "Enrich Domains via Apify",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [740, 380]
+    },
+    {
+      "parameters": {
+        "jsCode": "const out = [];\n\nfor (const item of items) {\n  const d = item.json || {};\n  if (!d.domain) continue;\n\n  const techs = Array.isArray(d.technologies) ? d.technologies : [];\n  const ats = Array.isArray(d.atsDetected) ? d.atsDetected : [];\n  const emails = Array.isArray(d.emails) ? d.emails : [];\n  const phones = Array.isArray(d.phones) ? d.phones : [];\n\n  const isEnterpriseMail = ['Google Workspace', 'Microsoft 365'].includes(d.emailProvider);\n  const hasDeliverableDomain = Boolean(d.hasValidMx) && !Boolean(d.hasNullMx);\n  const hasPrimaryEmail = Boolean(d.primaryEmail && String(d.primaryEmail).trim());\n\n  let leadTier = 'needs_review';\n  if (hasDeliverableDomain && hasPrimaryEmail) {\n    leadTier = (isEnterpriseMail && (techs.length >= 4 || ats.length > 0)) ? 'hot' : 'warm';\n  }\n\n  out.push({\n    json: {\n      domain: d.domain,\n      company_name: d.companyName || d.domain,\n      primary_email: d.primaryEmail || '',\n      all_emails: emails.slice(0, 5).join(', '),\n      phones: phones.slice(0, 3).join(', '),\n      email_provider: d.emailProvider || 'Unknown',\n      has_valid_mx: Boolean(d.hasValidMx),\n      has_null_mx: Boolean(d.hasNullMx),\n      mail_routing_status: d.mailRoutingStatus || 'unknown',\n      dmarc_policy: d.dmarcPolicy || 'none',\n      linkedin: d.linkedin || '',\n      contact_page: d.contactPageUrl || '',\n      careers_page: d.careersPageUrl || '',\n      ats_detected: ats.join(', '),\n      cms: d.cms || '',\n      ecommerce: d.ecommerce || '',\n      top_technologies: techs.slice(0, 12).join(', '),\n      lead_tier: leadTier,\n      enrichment_status: hasDeliverableDomain && hasPrimaryEmail ? 'enriched' : (d.status || 'needs_review')\n    }\n  });\n}\n\nreturn out;"
+      },
+      "id": "code-score-101",
+      "name": "Score ICP & Normalize Fields",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [980, 380]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-qualified-mx",
+              "leftValue": "={{ $json.has_valid_mx }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "cond-qualified-nullmx",
+              "leftValue": "={{ $json.has_null_mx }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "cond-qualified-email",
+              "leftValue": "={{ $json.primary_email }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-qualified-101",
+      "name": "Deliverable Email Found?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [1220, 380]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Prospects"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "matchingColumns": ["domain"]
+        },
+        "options": {}
+      },
+      "id": "sheets-update-good-101",
+      "name": "Update Enriched Lead in Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [1480, 280]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-hot-tier",
+              "leftValue": "={{ $json.lead_tier }}",
+              "rightValue": "hot",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-hot-101",
+      "name": "Is Hot ICP Lead?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [1720, 280]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "#sales-leads"
+        },
+        "text": "=*Hot B2B Lead Enriched:* {{ $json.company_name }} (`{{ $json.domain }}`)\n• Email: {{ $json.primary_email }} ({{ $json.email_provider }} | DMARC: {{ $json.dmarc_policy }})\n• Stack: {{ $json.top_technologies }}\n• LinkedIn: {{ $json.linkedin || 'N/A' }} | ATS: {{ $json.ats_detected || 'N/A' }}",
+        "otherOptions": {}
+      },
+      "id": "slack-alert-101",
+      "name": "Notify Sales on Hot Leads",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [1960, 260]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Prospects"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "matchingColumns": ["domain"]
+        },
+        "options": {}
+      },
+      "id": "sheets-update-review-101",
+      "name": "Log Needs-Review / Null-MX Row",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [1480, 500]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Read Prospect Domains",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Daily 9 AM Schedule": {
+      "main": [
+        [
+          {
+            "node": "Read Prospect Domains",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Prospect Domains": {
+      "main": [
+        [
+          {
+            "node": "Clean & Batch Pending Domains",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean & Batch Pending Domains": {
+      "main": [
+        [
+          {
+            "node": "Has Pending Domains?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Pending Domains?": {
+      "main": [
+        [
+          {
+            "node": "Enrich Domains via Apify",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Enrich Domains via Apify": {
+      "main": [
+        [
+          {
+            "node": "Score ICP & Normalize Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score ICP & Normalize Fields": {
+      "main": [
+        [
+          {
+            "node": "Deliverable Email Found?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Deliverable Email Found?": {
+      "main": [
+        [
+          {
+            "node": "Update Enriched Lead in Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Needs-Review / Null-MX Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Enriched Lead in Sheets": {
+      "main": [
+        [
+          {
+            "node": "Is Hot ICP Lead?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Hot ICP Lead?": {
+      "main": [
+        [
+          {
+            "node": "Notify Sales on Hot Leads",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "pinData": {}
+}

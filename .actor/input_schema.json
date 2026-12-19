@@ -8,6 +8,8 @@
       "type": "array",
       "description": "List of bare domains (e.g. `stripe.com`) or full website URLs (`https://apify.com`). Leave empty to run the built-in 3-domain sample (`apify.com`, `supabase.com`, `allbirds.com`).",
       "editor": "stringList",
+      "sectionCaption": "Target Websites",
+      "sectionDescription": "Provide company domains or standard Apify startUrls (e.g. exported from Google Maps Scraper).",
       "default": [],
       "prefill": [
         "apify.com",
@@ -26,6 +28,8 @@
       "title": "Max pages crawled per domain",
       "type": "integer",
       "description": "Homepage plus automatically discovered high-signal subpages (`/contact`, `/about`, `/team`, `/imprint`, `/careers`). Billing is flat per enriched domain regardless of pages crawled.",
+      "sectionCaption": "Enrichment Signals & Performance",
+      "sectionDescription": "Control crawl depth, DNS/tech-stack signals, concurrency, and budget caps.",
       "default": 3,
       "minimum": 1,
       "maximum": 8

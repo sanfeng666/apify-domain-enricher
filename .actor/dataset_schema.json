@@ -1,6 +1,38 @@
 {
   "actorSpecification": 1,
-  "fields": {},
+  "fields": {
+    "type": "object",
+    "properties": {
+      "input": { "type": "string", "description": "Original input domain or URL." },
+      "domain": { "type": ["string", "null"], "description": "Normalized root domain." },
+      "finalUrl": { "type": ["string", "null"], "description": "Final resolved homepage URL after redirects." },
+      "httpStatus": { "type": ["integer", "null"], "description": "HTTP status code of the homepage fetch." },
+      "status": { "type": "string", "description": "Result status: enriched, dns_only, unreachable, or invalid_input." },
+      "pagesCrawled": { "type": "integer", "description": "Number of pages fetched on the domain." },
+      "companyName": { "type": ["string", "null"], "description": "Extracted company or brand name." },
+      "primaryEmail": { "type": ["string", "null"], "description": "Highest-priority B2B contact email (excludes noreply)." },
+      "emails": { "type": "array", "items": { "type": "string" }, "description": "All de-obfuscated unique business emails found." },
+      "phones": { "type": "array", "items": { "type": "string" }, "description": "Validated phone numbers extracted from pages." },
+      "emailProvider": { "type": ["string", "null"], "description": "Detected email host (Google Workspace, Microsoft 365, etc.)." },
+      "hasValidMx": { "type": ["boolean", "null"], "description": "Whether the domain has active non-null MX records." },
+      "hasNullMx": { "type": ["boolean", "null"], "description": "Whether the domain publishes RFC 7505 Null MX (0 .)." },
+      "hasImplicitMxFallback": { "type": ["boolean", "null"], "description": "Whether RFC 5321 A/AAAA implicit mail routing exists when no MX is present." },
+      "mailRoutingStatus": { "type": ["string", "null"], "description": "Domain mail routing classification: explicit_mx, implicit_a_aaaa, null_mx, or none." },
+      "hasSpf": { "type": ["boolean", "null"], "description": "Whether an SPF TXT record is present." },
+      "hasDmarc": { "type": ["boolean", "null"], "description": "Whether a DMARC TXT record is present." },
+      "dmarcPolicy": { "type": ["string", "null"], "description": "DMARC policy: reject, quarantine, none, or present." },
+      "mxRecords": { "type": "array", "items": { "type": "string" }, "description": "Priority-sorted MX hostnames." },
+      "linkedin": { "type": ["string", "null"], "description": "Primary LinkedIn company profile URL." },
+      "twitter": { "type": ["string", "null"], "description": "Primary X / Twitter profile URL." },
+      "contactPageUrl": { "type": ["string", "null"], "description": "Discovered contact page URL." },
+      "careersPageUrl": { "type": ["string", "null"], "description": "Discovered careers page URL." },
+      "atsDetected": { "type": "array", "items": { "type": "string" }, "description": "Detected ATS platforms (Greenhouse, Lever, Ashby, etc.)." },
+      "cms": { "type": ["string", "null"], "description": "Detected CMS platform." },
+      "ecommerce": { "type": ["string", "null"], "description": "Detected e-commerce platform." },
+      "technologies": { "type": "array", "items": { "type": "string" }, "description": "Combined HTML and DNS TXT detected technologies." },
+      "elapsedMs": { "type": "integer", "description": "Enrichment duration in milliseconds." }
+    }
+  },
   "views": {
     "overview": {
       "title": "Enriched Domains",

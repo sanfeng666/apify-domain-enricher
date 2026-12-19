@@ -17,7 +17,11 @@ const PRIORITY_LINK_RULES = [
   { re: /\/(privacy|privacy-policy|legal|terms)(\/|$|\?)/i, score: 50 },
 ];
 
-export async function fetchPage(rawUrl, { timeoutMs = 12_000 } = {}) {
+export function fetchPage(rawUrl, opts = {}) {
+  return fetchPageWithRetry(rawUrl, opts);
+}
+
+async function fetchPageOnce(rawUrl, { timeoutMs = 12_000 } = {}) {
   const safeUrl = assertSafeHttpUrl(rawUrl);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -119,6 +123,23 @@ export async function fetchPage(rawUrl, { timeoutMs = 12_000 } = {}) {
   } finally {
     clearTimeout(timer);
   }
+}
+
+async function fetchPageWithRetry(rawUrl, { timeoutMs = 12_000, retries = 1 } = {}) {
+  let last = null;
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    const res = await fetchPageOnce(rawUrl, { timeoutMs });
+    last = res;
+    const isTransientStatus = res.status === 502 || res.status === 503 || res.status === 504;
+    const isTransientNet =
+      res.status === 0 &&
+      /ECONNRESET|ETIMEDOUT|EAI_AGAIN|UND_ERR_CONNECT_TIMEOUT|Timeout/i.test(String(res.error || ""));
+    if (res.ok || attempt === retries || (!isTransientStatus && !isTransientNet)) {
+      return res;
+    }
+    await new Promise((r) => setTimeout(r, 500 * (attempt + 1)));
+  }
+  return last;
 }
 
 export function discoverContactSubpages($, baseUrl, rootDomain, maxExtraPages = 2) {

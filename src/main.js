@@ -21,12 +21,23 @@ async function safeCharge(eventName, count = 1) {
   return { eventChargeLimitReached: false };
 }
 
+function coerceTargetList(val) {
+  if (Array.isArray(val)) return val;
+  if (typeof val === "string" && val.trim()) {
+    return val
+      .split(/[\n,;]+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+  }
+  return [];
+}
+
 export function collectInputTargets(input = {}) {
   const raw = [];
-  if (Array.isArray(input.domains)) raw.push(...input.domains);
-  if (Array.isArray(input.startUrls)) raw.push(...input.startUrls);
-  if (typeof input.domain === "string" && input.domain.trim()) raw.push(input.domain.trim());
-  if (typeof input.url === "string" && input.url.trim()) raw.push(input.url.trim());
+  raw.push(...coerceTargetList(input.domains));
+  raw.push(...coerceTargetList(input.startUrls));
+  raw.push(...coerceTargetList(input.domain));
+  raw.push(...coerceTargetList(input.url));
 
   // Deduplicate by trimmed lowercase string
   const seen = new Set();

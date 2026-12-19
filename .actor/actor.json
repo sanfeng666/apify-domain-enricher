@@ -5,6 +5,8 @@
   "description": "Fast pure-HTTP B2B domain enricher: extract verified emails (incl. Cloudflare-obfuscated), phones, socials, contact & careers pages, DNS MX/SPF/DMARC email host, and 100+ tech stack signals in one pass. $2.50/1k enriched domains, $0 for blocked sites. MCP & n8n ready.",
   "version": "1.0",
   "buildTag": "latest",
+  "minMemoryMbytes": 128,
+  "maxMemoryMbytes": 1024,
   "input": "./input_schema.json",
   "output": "./output_schema.json",
   "storages": {

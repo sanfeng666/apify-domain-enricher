@@ -206,12 +206,14 @@ await test("DNS MX email provider, RFC 7505 Null MX & DMARC policy parsing", () 
   });
 });
 
-await test("Input deduplication across domains + startUrls", () => {
+await test("Input deduplication & MCP string-to-array coercion across domains + startUrls", () => {
   const targets = collectInputTargets({
     domains: ["stripe.com", "STRIPE.COM", "https://linear.app"],
     startUrls: [{ url: "https://linear.app" }, { url: "https://apify.com" }],
   });
   assert.equal(targets.length, 3);
+  const coerced = collectInputTargets({ domains: "stripe.com, linear.app\napify.com" });
+  assert.deepEqual(coerced, ["stripe.com", "linear.app", "apify.com"]);
 });
 
 await test("HTTP parser handles multi-page HTML cleanly", async () => {
