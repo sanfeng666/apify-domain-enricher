@@ -136,6 +136,15 @@ Import our ready-to-run sanitized n8n template directly: [`templates/n8n-b2b-lea
 
 - [B2B SaaS Email, MX & Tech Stack Enricher](https://apify.com/dreamy_dobsonfly/apify-domain-enricher/examples/b2b-saas-email-mx-tech-stack-enricher)
 - [Shopify Store Contact, Email & Stack Finder](https://apify.com/dreamy_dobsonfly/apify-domain-enricher/examples/shopify-store-contact-email-stack-finder)
+- [Google Maps Websites to Verified Emails Enricher](https://apify.com/dreamy_dobsonfly/apify-domain-enricher/examples/google-maps-websites-to-verified-emails-enricher)
+- [Website Tech Stack & SaaS DNS Detector (BuiltWith Alt)](https://apify.com/dreamy_dobsonfly/apify-domain-enricher/examples/website-tech-stack-saas-dns-detector-builtwith-alt)
+- [Bulk Domain MX, SPF & DMARC Email Host Checker](https://apify.com/dreamy_dobsonfly/apify-domain-enricher/examples/bulk-domain-mx-spf-dmarc-email-host-checker)
+- [Company Careers Page & ATS Platform Finder](https://apify.com/dreamy_dobsonfly/apify-domain-enricher/examples/company-careers-page-ats-platform-finder)
+
+## Limitations & Edge Cases
+
+- Sites behind strict JavaScript-only anti-bot interstitials or password walls return `status: "dns_only"` or `"unreachable"` and are billed **$0** while still surfacing public DNS MX/SPF/DMARC and DNS TXT SaaS signals.
+- DNS MX/SPF/DMARC checks validate **domain-level mail routing** (including RFC 7505 Null MX and RFC 5321 A/AAAA implicit fallback), not per-mailbox SMTP acceptance or catch-all behavior.
 
 ## FAQ
 
