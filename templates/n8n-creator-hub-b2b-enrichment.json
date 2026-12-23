@@ -3,115 +3,178 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## AI B2B Account Intelligence & Personalized Outreach\n\n### Who is this for?\nRevOps, Sales Ops, and B2B growth teams turning raw company domains (scheduled Google Sheets batches or real-time CRM/form webhooks) into **scored, AI-researched accounts with ready-to-review Gmail drafts**.\n\n### Why Dual-Signal Enrichment?\nCombines two pure-HTTP Apify Actors in parallel:\n1. **Contacts, DNS & Tech Stack** (`dreamy_dobsonfly/apify-domain-enricher`): Decodes Cloudflare emails, verifies RFC 7505 Null-MX / RFC 5321 mail routing & DMARC, and detects 100+ HTML + DNS TXT SaaS tools.\n2. **Live ATS Hiring Intent** (`dreamy_dobsonfly/apify-ats-jobs-api`): Queries Greenhouse, Ashby, Lever & SmartRecruiters directly to surface active hiring roles (AI, Security, RevOps, Sales) as real buying triggers.\n\n### 4-Step Setup (~3 minutes)\n1. **Apify Header Auth**: Add `Header Auth` (`Authorization: Bearer YOUR_APIFY_TOKEN`) on both Apify HTTP Request nodes. *(Free `$5/mo` Apify tier covers ~1,500–2,000 domains; unreachable/empty targets cost `$0`.)*\n2. **OpenAI API**: Connect your OpenAI credential on **OpenAI Chat Model** (`gpt-4o-mini` recommended; only runs on qualified Hot/Warm leads).\n3. **Google Sheets**: Create tabs `Prospects` (`domain`, `enrichment_status`) and `Suppression_Log` (`domain`, `mail_routing_status`).\n4. **Gmail & Slack**: Connect OAuth on **Create Gmail Outreach Draft** (human-in-the-loop—never auto-sends) and pick Slack channels (`#sales-leads`, `#revops-reports`, `#ops-alerts`).\n\n### Zero Community Nodes\nUses **100% built-in core + official n8n LangChain nodes** (works on n8n Cloud & self-hosted).\n- Enricher docs: https://apify.com/dreamy_dobsonfly/apify-domain-enricher\n- ATS Jobs docs: https://apify.com/dreamy_dobsonfly/apify-ats-jobs-api",
-        "height": 740,
-        "width": 440,
+        "content": "## AI B2B Account Intelligence and Outreach\n\n### How it works\n\n1. Accepts domains manually, on a daily 9 AM Google Sheets schedule, or via POST webhook.\n2. Deduplicates up to 25 pending domains and stops early when no accounts need enrichment.\n3. Runs two pure-HTTP Apify Actors in parallel for emails, RFC 7505/5321 DNS routing, 100+ tech signals, and live ATS jobs.\n4. Computes a 0-100 ICP score so only Hot and Warm accounts enter OpenAI personalization.\n5. Routes Hot leads to Sheets, a human-reviewed Gmail draft, and Slack while logging Warm, Social-Only, and Null-MX domains separately.\n6. Posts a batch summary to Slack and routes runtime errors to an Ops alert channel.\n\n### Setup steps\n\n- [ ] Add a `Header Auth` credential (`Authorization: Bearer YOUR_APIFY_TOKEN`) to both Apify HTTP nodes.\n- [ ] Connect your OpenAI credential on `OpenAI GPT-4o Mini Model`.\n- [ ] Create a Google Sheet with `Prospects` and `Suppression_Log` tabs, then replace `YOUR_GOOGLE_SHEET_ID`.\n- [ ] Connect Gmail OAuth on `Create Gmail Outreach Draft` and Slack channels (`#sales-leads`, `#revops-reports`, `#ops-alerts`).\n\n### Customization\n\nAdjust batch size in `Normalize and Batch Domains`, tune ICP weights in `Fuse Signals and Score ICP`, or edit the prompt and schema in `Draft AI Account Outreach`.",
+        "width": 560,
+        "height": 928
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -688,
+        -48
+      ],
+      "id": "sticky-overview-00",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "## Trigger workflow and load prospects\n\nStarts manually, daily at 9 AM, or via POST webhook and reads pending rows from Google Sheets.",
+        "width": 416,
+        "height": 656,
         "color": 7
       },
-      "id": "note-overview-301",
-      "name": "Sticky Note — Overview & Setup",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -780,
-        40
-      ]
+        -48,
+        16
+      ],
+      "id": "sticky-group-01",
+      "name": "Sticky Note1"
     },
     {
       "parameters": {
-        "content": "## 1. Multi-Channel Triggers & Batch Normalization\nSupports **manual runs**, **daily 9 AM Google Sheets batches**, and **real-time POST webhooks** (`{\"domain\": \"stripe.com\"}` or `{\"domains\": [...]}`).\n\nCleans URLs, skips already-enriched rows, deduplicates up to 25 domains per run, derives company slugs for ATS lookups, and stops cleanly when zero pending accounts remain.",
-        "height": 600,
-        "width": 860,
-        "color": 4
+        "content": "## Normalize domains and gate batch\n\nCleans and deduplicates up to 25 pending domains and stops when no rows need enrichment.",
+        "width": 416,
+        "height": 320,
+        "color": 7
       },
-      "id": "note-stage1-302",
-      "name": "Sticky Note — Stage 1 Triggers & Prep",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -310,
-        40
-      ]
+        464,
+        192
+      ],
+      "id": "sticky-group-02",
+      "name": "Sticky Note2"
     },
     {
       "parameters": {
-        "content": "## 2. Parallel Dual-Signal Apify Enrichment\nCalls two pure-HTTP Apify Actors concurrently:\n- **Top**: Website contacts, Cloudflare email decode, RFC 7505/5321 DNS MX/SPF/DMARC, and 100+ tech signals.\n- **Bottom**: Live open job postings across Greenhouse, Ashby, Lever & SmartRecruiters (`continueRegularOutput` ensures accounts without public ATS boards never halt the batch).",
-        "height": 600,
-        "width": 580,
-        "color": 5
+        "content": "## Enrich contacts and hiring signals\n\nCalls both pure-HTTP Apify Actors in parallel to gather emails, DNS, tech stack, and open ATS roles.",
+        "width": 432,
+        "height": 544,
+        "color": 7
       },
-      "id": "note-stage2-303",
-      "name": "Sticky Note — Stage 2 Parallel Enrichment",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        570,
-        40
-      ]
+        976,
+        64
+      ],
+      "id": "sticky-group-03",
+      "name": "Sticky Note3"
     },
     {
       "parameters": {
-        "content": "## 3. Signal Fusion & Weighted 0–100 ICP Scoring\nJoins website/DNS intelligence with live ATS hiring roles per domain and calculates a transparent `0–100` ICP score:\n- Deliverable MX + Email (`+40`), Enterprise Mail + DMARC (`+25`), Modern Tech Stack (`+15`), Live Hiring Velocity (`+20`).\n- Gates LLM spend: only `tier1_hot` & `tier2_warm` leads enter AI drafting; `tier3_social_only` and `disqualified_null_mx` bypass OpenAI completely.",
-        "height": 600,
-        "width": 540,
-        "color": 3
+        "content": "## Score ICP and gate AI spend\n\nCombines domain and hiring data into a 0-100 ICP score so only Hot and Warm leads call OpenAI.",
+        "width": 416,
+        "height": 336,
+        "color": 7
       },
-      "id": "note-stage3-304",
-      "name": "Sticky Note — Stage 3 Fusion & ICP Gate",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1170,
-        40
-      ]
+        1504,
+        176
+      ],
+      "id": "sticky-group-04",
+      "name": "Sticky Note4"
     },
     {
       "parameters": {
-        "content": "## 4. AI Account Research & Structured Outreach Drafting\nUses official n8n LangChain **LLM Chain + OpenAI Chat Model + Structured Output Parser** to synthesize each qualified account's real tech stack, email host, and live open ATS job titles into a strict JSON brief (`accountSummary`, `buyingTrigger`, `subjectLine`, `openingHook`, `emailBody`, `recommendedNextStep`).",
-        "height": 600,
-        "width": 680,
-        "color": 2
+        "content": "## Draft AI account outreach\n\nUses OpenAI and a structured output parser to create a grounded account brief and outreach email.",
+        "width": 544,
+        "height": 528,
+        "color": 7
       },
-      "id": "note-stage4-305",
-      "name": "Sticky Note — Stage 4 AI Personalization",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1730,
-        40
-      ]
+        2016,
+        80
+      ],
+      "id": "sticky-group-05",
+      "name": "Sticky Note5"
     },
     {
       "parameters": {
-        "content": "## 5. 4-Way Routing: Sheets CRM, Gmail Drafts, Slack & Null-MX Suppression\n- **`tier1_hot`**: Upserts CRM row -> creates a **human-in-the-loop Gmail Draft** + alerts `#sales-leads` on Slack.\n- **`tier2_warm`**: Upserts scored profile + AI brief to CRM for nurture.\n- **`tier3_social_only`**: Logs LinkedIn/ATS intelligence for manual social outreach.\n- **`disqualified_null_mx`**: Writes RFC 7505 Null-MX / unreachable domains to `Suppression_Log` to protect sender reputation.",
-        "height": 740,
-        "width": 880,
-        "color": 6
+        "content": "## Route leads by ICP tier\n\nSplits enriched accounts into Hot, Warm, Social-Only, and Null-MX suppression tracks.",
+        "width": 256,
+        "height": 432,
+        "color": 7
       },
-      "id": "note-stage5-306",
-      "name": "Sticky Note — Stage 5 4-Way Action Routing",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        2430,
-        40
-      ]
+        2688,
+        128
+      ],
+      "id": "sticky-group-06",
+      "name": "Sticky Note6"
     },
     {
       "parameters": {
-        "content": "## 6. Production Observability: Error Trigger & Batch Run Analytics\n- **Left**: Catches unexpected runtime/API failures via `Error Trigger` and sends exact failing node + execution link to `#ops-alerts`.\n- **Right**: Aggregates batch KPIs (`total`, `hot`, `warm`, `suppressed`, `openRolesFound`, `avgIcpScore`) and posts one concise digest to `#revops-reports`.",
-        "height": 300,
-        "width": 1140,
-        "color": 1
+        "content": "## Handle hot leads and drafts\n\nUpserts Tier-1 accounts to Google Sheets, creates a human-reviewed Gmail draft, and alerts Slack.",
+        "width": 432,
+        "height": 496,
+        "color": 7
       },
-      "id": "note-stage6-307",
-      "name": "Sticky Note — Stage 6 Ops & Analytics",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        570,
-        660
-      ]
+        2992,
+        -48
+      ],
+      "id": "sticky-group-07",
+      "name": "Sticky Note7"
+    },
+    {
+      "parameters": {
+        "content": "## Log warm, social, and suppressed leads\n\nSaves Warm and Social-Only leads to the CRM sheet and isolates Null-MX domains in Suppression_Log.",
+        "width": 640,
+        "height": 320,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2992,
+        512
+      ],
+      "id": "sticky-group-08",
+      "name": "Sticky Note8"
+    },
+    {
+      "parameters": {
+        "content": "## Alert ops on workflow errors\n\nCatches unexpected runtime failures and posts the failing node and execution link to Slack.",
+        "width": 432,
+        "height": 320,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        976,
+        672
+      ],
+      "id": "sticky-group-09",
+      "name": "Sticky Note9"
+    },
+    {
+      "parameters": {
+        "content": "## Post batch run summary\n\nAggregates tier counts, detected ATS roles, and average ICP score into one Slack report.",
+        "width": 432,
+        "height": 320,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1504,
+        672
+      ],
+      "id": "sticky-group-10",
+      "name": "Sticky Note10"
     },
     {
       "parameters": {},
@@ -120,8 +183,8 @@
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
       "position": [
-        -260,
-        240
+        0,
+        192
       ]
     },
     {
@@ -136,12 +199,12 @@
         }
       },
       "id": "trigger-schedule-301",
-      "name": "Daily 9 AM Schedule",
+      "name": "Every Day at 9am",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
       "position": [
-        -260,
-        380
+        0,
+        352
       ]
     },
     {
@@ -156,8 +219,8 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        -260,
-        520
+        0,
+        512
       ]
     },
     {
@@ -175,12 +238,12 @@
         "options": {}
       },
       "id": "sheets-read-301",
-      "name": "Read Prospect Domains",
+      "name": "Read Prospects from Sheets",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
-        -20,
-        310
+        224,
+        272
       ]
     },
     {
@@ -188,12 +251,12 @@
         "jsCode": "const MAX_BATCH = 25;\nconst seen = new Set();\nconst domains = [];\nconst companySlugs = [];\n\nconst pushDomain = (rawVal) => {\n  const raw = String(rawVal || '').trim();\n  if (!raw) return;\n  const clean = raw\n    .replace(/^https?:\\/\\//i, '')\n    .replace(/^www\\./i, '')\n    .split(/[\\/?#]/)[0]\n    .toLowerCase();\n  if (!clean || !clean.includes('.') || seen.has(clean)) return;\n  seen.add(clean);\n  domains.push(clean);\n  const slug = clean.split('.')[0].replace(/[^a-z0-9-]/g, '');\n  if (slug && slug.length >= 2) companySlugs.push(slug);\n};\n\nfor (const item of items) {\n  const row = item.json || {};\n  const body = row.body && typeof row.body === 'object' ? row.body : row;\n  if (body.enrichment_status && String(body.enrichment_status).trim() !== '') continue;\n  if (Array.isArray(body.domains)) {\n    for (const d of body.domains) {\n      pushDomain(d);\n      if (domains.length >= MAX_BATCH) break;\n    }\n  } else {\n    pushDomain(body.domain || body.website || body.url);\n  }\n  if (domains.length >= MAX_BATCH) break;\n}\n\nreturn [{\n  json: {\n    domains,\n    companySlugs: [...new Set(companySlugs)],\n    domainCount: domains.length,\n    maxPagesPerDomain: 3,\n    includeDnsIntel: true,\n    includeTechStack: true,\n    concurrency: 8\n  }\n}];"
       },
       "id": "code-normalize-301",
-      "name": "Normalize & Batch Domains",
+      "name": "Normalize and Batch Domains",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        200,
-        400
+        512,
+        352
       ]
     },
     {
@@ -220,12 +283,12 @@
         "options": {}
       },
       "id": "if-pending-301",
-      "name": "Has Pending Domains?",
+      "name": "If Pending Domains Exist",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        420,
-        400
+        736,
+        352
       ]
     },
     {
@@ -251,12 +314,12 @@
         }
       },
       "id": "http-apify-enrich-301",
-      "name": "Enrich Contacts, DNS & Tech Stack (Apify)",
+      "name": "Enrich Contacts and Tech via Apify",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        640,
-        300
+        1024,
+        240
       ],
       "retryOnFail": true,
       "maxTries": 2,
@@ -285,12 +348,12 @@
         }
       },
       "id": "http-apify-ats-301",
-      "name": "Fetch Live ATS Hiring Signals (Apify)",
+      "name": "Fetch ATS Hiring Signals via Apify",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        640,
-        490
+        1024,
+        448
       ],
       "onError": "continueRegularOutput"
     },
@@ -300,25 +363,25 @@
         "options": {}
       },
       "id": "merge-signals-301",
-      "name": "Merge Contact & Hiring Signals",
+      "name": "Merge Contact and Hiring Signals",
       "type": "n8n-nodes-base.merge",
       "typeVersion": 3,
       "position": [
-        940,
-        395
+        1264,
+        352
       ]
     },
     {
       "parameters": {
-        "jsCode": "const enrichRows = $('Enrich Contacts, DNS & Tech Stack (Apify)').all().map(i => i.json).filter(d => d && d.domain);\nconst atsJobs = $('Fetch Live ATS Hiring Signals (Apify)').all().map(i => i.json).filter(j => j && j.title && (j.companySlug || j.company));\n\nconst jobsBySlug = new Map();\nfor (const job of atsJobs) {\n  const key = String(job.companySlug || job.company || '').toLowerCase().replace(/[^a-z0-9-]/g, '');\n  if (!key) continue;\n  if (!jobsBySlug.has(key)) jobsBySlug.set(key, []);\n  jobsBySlug.get(key).push(job);\n}\n\nconst ENTERPRISE_MAIL = new Set(['Google Workspace', 'Microsoft 365']);\nconst HIGH_VALUE_STACK = new Set(['Salesforce', 'HubSpot', 'Stripe', 'Snowflake', 'Datadog', 'Segment', 'Okta', 'Atlassian', 'Intercom', 'Shopify']);\n\nconst out = [];\nfor (const d of enrichRows) {\n  const slug = String(d.domain).split('.')[0].toLowerCase().replace(/[^a-z0-9-]/g, '');\n  const matchedJobs = jobsBySlug.get(slug) || [];\n  const techs = Array.isArray(d.technologies) ? d.technologies : [];\n  const ats = Array.isArray(d.atsDetected) ? d.atsDetected : [];\n  const emails = Array.isArray(d.emails) ? d.emails : [];\n  const phones = Array.isArray(d.phones) ? d.phones : [];\n\n  const hasDeliverableMx = Boolean(d.hasValidMx) && !Boolean(d.hasNullMx);\n  const hasEmail = Boolean(d.primaryEmail && String(d.primaryEmail).trim());\n  const isEnterpriseMail = ENTERPRISE_MAIL.has(d.emailProvider);\n  const hasStrictDmarc = ['reject', 'quarantine'].includes(String(d.dmarcPolicy || '').toLowerCase());\n  const keyStackHits = techs.filter(t => HIGH_VALUE_STACK.has(t));\n  const departments = [...new Set(matchedJobs.map(j => j.department).filter(Boolean))].slice(0, 5);\n  const sampleRoles = matchedJobs.slice(0, 5).map(j => `${j.title}${j.workplaceType ? ' (' + j.workplaceType + ')' : ''}`);\n\n  let score = 0;\n  if (hasDeliverableMx) score += 25;\n  if (hasEmail) score += 15;\n  if (isEnterpriseMail) score += 20;\n  if (hasStrictDmarc) score += 5;\n  if (techs.length >= 4 || keyStackHits.length >= 1) score += 15;\n  if (matchedJobs.length >= 3) score += 20;\n  else if (matchedJobs.length >= 1 || ats.length > 0) score += 12;\n\n  let routeTier = 'disqualified_null_mx';\n  if (hasDeliverableMx) {\n    if (!hasEmail) routeTier = 'tier3_social_only';\n    else if (score >= 70) routeTier = 'tier1_hot';\n    else routeTier = 'tier2_warm';\n  }\n\n  out.push({\n    json: {\n      domain: d.domain,\n      company_name: d.companyName || d.domain,\n      primary_email: d.primaryEmail || '',\n      all_emails: emails.slice(0, 5).join(', '),\n      phones: phones.slice(0, 3).join(', '),\n      email_provider: d.emailProvider || 'Unknown',\n      has_valid_mx: Boolean(d.hasValidMx),\n      has_null_mx: Boolean(d.hasNullMx),\n      mail_routing_status: d.mailRoutingStatus || 'unknown',\n      dmarc_policy: d.dmarcPolicy || 'none',\n      linkedin: d.linkedin || '',\n      contact_page: d.contactPageUrl || '',\n      careers_page: d.careersPageUrl || '',\n      ats_detected: ats.join(', '),\n      top_technologies: techs.slice(0, 12).join(', '),\n      open_roles_count: matchedJobs.length,\n      hiring_departments: departments.join(', '),\n      sample_open_roles: sampleRoles.join(' | '),\n      icp_score: score,\n      route_tier: routeTier,\n      enrichment_status: routeTier === 'disqualified_null_mx' ? (d.mailRoutingStatus || 'suppressed') : 'enriched'\n    }\n  });\n}\n\nreturn out;"
+        "jsCode": "const enrichRows = $('Enrich Contacts and Tech via Apify').all().map(i => i.json).filter(d => d && d.domain);\nconst atsJobs = $('Fetch ATS Hiring Signals via Apify').all().map(i => i.json).filter(j => j && j.title && (j.companySlug || j.company));\n\nconst jobsBySlug = new Map();\nfor (const job of atsJobs) {\n  const key = String(job.companySlug || job.company || '').toLowerCase().replace(/[^a-z0-9-]/g, '');\n  if (!key) continue;\n  if (!jobsBySlug.has(key)) jobsBySlug.set(key, []);\n  jobsBySlug.get(key).push(job);\n}\n\nconst ENTERPRISE_MAIL = new Set(['Google Workspace', 'Microsoft 365']);\nconst HIGH_VALUE_STACK = new Set(['Salesforce', 'HubSpot', 'Stripe', 'Snowflake', 'Datadog', 'Segment', 'Okta', 'Atlassian', 'Intercom', 'Shopify']);\n\nconst out = [];\nfor (const d of enrichRows) {\n  const slug = String(d.domain).split('.')[0].toLowerCase().replace(/[^a-z0-9-]/g, '');\n  const matchedJobs = jobsBySlug.get(slug) || [];\n  const techs = Array.isArray(d.technologies) ? d.technologies : [];\n  const ats = Array.isArray(d.atsDetected) ? d.atsDetected : [];\n  const emails = Array.isArray(d.emails) ? d.emails : [];\n  const phones = Array.isArray(d.phones) ? d.phones : [];\n\n  const hasDeliverableMx = Boolean(d.hasValidMx) && !Boolean(d.hasNullMx);\n  const hasEmail = Boolean(d.primaryEmail && String(d.primaryEmail).trim());\n  const isEnterpriseMail = ENTERPRISE_MAIL.has(d.emailProvider);\n  const hasStrictDmarc = ['reject', 'quarantine'].includes(String(d.dmarcPolicy || '').toLowerCase());\n  const keyStackHits = techs.filter(t => HIGH_VALUE_STACK.has(t));\n  const departments = [...new Set(matchedJobs.map(j => j.department).filter(Boolean))].slice(0, 5);\n  const sampleRoles = matchedJobs.slice(0, 5).map(j => `${j.title}${j.workplaceType ? ' (' + j.workplaceType + ')' : ''}`);\n\n  let score = 0;\n  if (hasDeliverableMx) score += 25;\n  if (hasEmail) score += 15;\n  if (isEnterpriseMail) score += 20;\n  if (hasStrictDmarc) score += 5;\n  if (techs.length >= 4 || keyStackHits.length >= 1) score += 15;\n  if (matchedJobs.length >= 3) score += 20;\n  else if (matchedJobs.length >= 1 || ats.length > 0) score += 12;\n\n  let routeTier = 'disqualified_null_mx';\n  if (hasDeliverableMx) {\n    if (!hasEmail) routeTier = 'tier3_social_only';\n    else if (score >= 70) routeTier = 'tier1_hot';\n    else routeTier = 'tier2_warm';\n  }\n\n  out.push({\n    json: {\n      domain: d.domain,\n      company_name: d.companyName || d.domain,\n      primary_email: d.primaryEmail || '',\n      all_emails: emails.slice(0, 5).join(', '),\n      phones: phones.slice(0, 3).join(', '),\n      email_provider: d.emailProvider || 'Unknown',\n      has_valid_mx: Boolean(d.hasValidMx),\n      has_null_mx: Boolean(d.hasNullMx),\n      mail_routing_status: d.mailRoutingStatus || 'unknown',\n      dmarc_policy: d.dmarcPolicy || 'none',\n      linkedin: d.linkedin || '',\n      contact_page: d.contactPageUrl || '',\n      careers_page: d.careersPageUrl || '',\n      ats_detected: ats.join(', '),\n      top_technologies: techs.slice(0, 12).join(', '),\n      open_roles_count: matchedJobs.length,\n      hiring_departments: departments.join(', '),\n      sample_open_roles: sampleRoles.join(' | '),\n      icp_score: score,\n      route_tier: routeTier,\n      enrichment_status: routeTier === 'disqualified_null_mx' ? (d.mailRoutingStatus || 'suppressed') : 'enriched'\n    }\n  });\n}\n\nreturn out;"
       },
       "id": "code-fusion-score-301",
-      "name": "Fuse Signals & Compute 0-100 ICP Score",
+      "name": "Fuse Signals and Score ICP",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1240,
-        395
+        1552,
+        352
       ]
     },
     {
@@ -354,12 +417,12 @@
         "options": {}
       },
       "id": "if-needs-ai-301",
-      "name": "Needs AI Personalization?",
+      "name": "If Lead Qualifies for AI",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1500,
-        395
+        1776,
+        352
       ]
     },
     {
@@ -377,12 +440,12 @@
         }
       },
       "id": "langchain-chain-301",
-      "name": "Draft AI Account Brief & Outreach",
+      "name": "Draft AI Account Outreach",
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.5,
       "position": [
-        1820,
-        310
+        2064,
+        240
       ]
     },
     {
@@ -398,12 +461,12 @@
         }
       },
       "id": "langchain-openai-301",
-      "name": "OpenAI Chat Model",
+      "name": "OpenAI GPT-4o Mini Model",
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1.2,
       "position": [
-        1790,
-        500
+        2064,
+        464
       ]
     },
     {
@@ -412,25 +475,25 @@
         "inputSchema": "{\n  \"type\": \"object\",\n  \"required\": [\"accountSummary\", \"buyingTrigger\", \"subjectLine\", \"openingHook\", \"emailBody\", \"recommendedNextStep\"],\n  \"properties\": {\n    \"accountSummary\": { \"type\": \"string\", \"description\": \"1-2 sentence executive summary of the company stack and hiring posture\" },\n    \"buyingTrigger\": { \"type\": \"string\", \"description\": \"Primary concrete signal from tech stack or live ATS hiring roles\" },\n    \"subjectLine\": { \"type\": \"string\", \"description\": \"Short 4-7 word non-salesy subject line\" },\n    \"openingHook\": { \"type\": \"string\", \"description\": \"1-sentence opening referencing a concrete detected signal\" },\n    \"emailBody\": { \"type\": \"string\", \"description\": \"Concise personalized email body under 110 words\" },\n    \"recommendedNextStep\": { \"type\": \"string\", \"description\": \"Suggested SDR follow-up action\" }\n  }\n}"
       },
       "id": "langchain-parser-301",
-      "name": "Structured Output Parser",
+      "name": "Parse Outreach JSON Schema",
       "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
       "typeVersion": 1.2,
       "position": [
-        2030,
-        500
+        2240,
+        464
       ]
     },
     {
       "parameters": {
-        "jsCode": "const qualified = $('Needs AI Personalization?').all();\nreturn items.map((item, idx) => {\n  const base = qualified[idx]?.json || {};\n  const ai = item.json?.output || item.json || {};\n  return {\n    json: {\n      ...base,\n      ai_summary: ai.accountSummary || '',\n      ai_buying_trigger: ai.buyingTrigger || '',\n      ai_subject: ai.subjectLine || `Quick question for ${base.company_name || base.domain}`,\n      ai_opening_hook: ai.openingHook || '',\n      ai_email_body: ai.emailBody || '',\n      ai_next_step: ai.recommendedNextStep || 'Review Gmail draft and send'\n    }\n  };\n});"
+        "jsCode": "const qualified = $('If Lead Qualifies for AI').all();\nreturn items.map((item, idx) => {\n  const base = qualified[idx]?.json || {};\n  const ai = item.json?.output || item.json || {};\n  return {\n    json: {\n      ...base,\n      ai_summary: ai.accountSummary || '',\n      ai_buying_trigger: ai.buyingTrigger || '',\n      ai_subject: ai.subjectLine || `Quick question for ${base.company_name || base.domain}`,\n      ai_opening_hook: ai.openingHook || '',\n      ai_email_body: ai.emailBody || '',\n      ai_next_step: ai.recommendedNextStep || 'Review Gmail draft and send'\n    }\n  };\n});"
       },
       "id": "code-attach-ai-301",
-      "name": "Attach AI Draft to Lead Record",
+      "name": "Attach AI Draft to Lead",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2180,
-        310
+        2416,
+        240
       ]
     },
     {
@@ -544,8 +607,8 @@
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
       "position": [
-        2500,
-        395
+        2736,
+        336
       ]
     },
     {
@@ -570,12 +633,12 @@
         "options": {}
       },
       "id": "sheets-hot-301",
-      "name": "Upsert Hot Lead to Sheets CRM",
+      "name": "Upsert Hot Lead in Sheets",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
-        2780,
-        240
+        3040,
+        208
       ]
     },
     {
@@ -593,8 +656,8 @@
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.1,
       "position": [
-        3060,
-        180
+        3280,
+        128
       ]
     },
     {
@@ -609,12 +672,12 @@
         "otherOptions": {}
       },
       "id": "slack-hot-301",
-      "name": "Alert Sales on Hot Account (Slack)",
+      "name": "Alert Sales in Slack",
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.2,
       "position": [
-        3060,
-        320
+        3280,
+        288
       ]
     },
     {
@@ -639,12 +702,12 @@
         "options": {}
       },
       "id": "sheets-warm-301",
-      "name": "Upsert Warm Lead to Sheets CRM",
+      "name": "Upsert Warm Lead in Sheets",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
-        2780,
-        400
+        3040,
+        672
       ]
     },
     {
@@ -669,12 +732,12 @@
         "options": {}
       },
       "id": "sheets-social-301",
-      "name": "Log Social-Only Account to Sheets",
+      "name": "Log Social Lead in Sheets",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
-        2780,
-        530
+        3264,
+        672
       ]
     },
     {
@@ -699,23 +762,23 @@
         "options": {}
       },
       "id": "sheets-suppress-301",
-      "name": "Log Null-MX / Unreachable to Suppression Tab",
+      "name": "Log Null-MX to Suppression Sheet",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
-        2780,
-        660
+        3488,
+        672
       ]
     },
     {
       "parameters": {},
       "id": "trigger-error-301",
-      "name": "Error Trigger",
+      "name": "On Workflow Error Trigger",
       "type": "n8n-nodes-base.errorTrigger",
       "typeVersion": 1,
       "position": [
-        640,
-        820
+        1024,
+        832
       ]
     },
     {
@@ -730,12 +793,12 @@
         "otherOptions": {}
       },
       "id": "slack-error-301",
-      "name": "Notify Ops on Workflow Error (Slack)",
+      "name": "Notify Ops Errors in Slack",
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.2,
       "position": [
-        900,
-        820
+        1264,
+        832
       ]
     },
     {
@@ -747,8 +810,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1220,
-        820
+        1552,
+        832
       ]
     },
     {
@@ -767,8 +830,8 @@
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.2,
       "position": [
-        1480,
-        820
+        1792,
+        832
       ]
     }
   ],
@@ -777,18 +840,18 @@
       "main": [
         [
           {
-            "node": "Read Prospect Domains",
+            "node": "Read Prospects from Sheets",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Daily 9 AM Schedule": {
+    "Every Day at 9am": {
       "main": [
         [
           {
-            "node": "Read Prospect Domains",
+            "node": "Read Prospects from Sheets",
             "type": "main",
             "index": 0
           }
@@ -799,45 +862,45 @@
       "main": [
         [
           {
-            "node": "Normalize & Batch Domains",
+            "node": "Normalize and Batch Domains",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Read Prospect Domains": {
+    "Read Prospects from Sheets": {
       "main": [
         [
           {
-            "node": "Normalize & Batch Domains",
+            "node": "Normalize and Batch Domains",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Normalize & Batch Domains": {
+    "Normalize and Batch Domains": {
       "main": [
         [
           {
-            "node": "Has Pending Domains?",
+            "node": "If Pending Domains Exist",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Has Pending Domains?": {
+    "If Pending Domains Exist": {
       "main": [
         [
           {
-            "node": "Enrich Contacts, DNS & Tech Stack (Apify)",
+            "node": "Enrich Contacts and Tech via Apify",
             "type": "main",
             "index": 0
           },
           {
-            "node": "Fetch Live ATS Hiring Signals (Apify)",
+            "node": "Fetch ATS Hiring Signals via Apify",
             "type": "main",
             "index": 0
           }
@@ -845,44 +908,44 @@
         []
       ]
     },
-    "Enrich Contacts, DNS & Tech Stack (Apify)": {
+    "Enrich Contacts and Tech via Apify": {
       "main": [
         [
           {
-            "node": "Merge Contact & Hiring Signals",
+            "node": "Merge Contact and Hiring Signals",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Fetch Live ATS Hiring Signals (Apify)": {
+    "Fetch ATS Hiring Signals via Apify": {
       "main": [
         [
           {
-            "node": "Merge Contact & Hiring Signals",
+            "node": "Merge Contact and Hiring Signals",
             "type": "main",
             "index": 1
           }
         ]
       ]
     },
-    "Merge Contact & Hiring Signals": {
+    "Merge Contact and Hiring Signals": {
       "main": [
         [
           {
-            "node": "Fuse Signals & Compute 0-100 ICP Score",
+            "node": "Fuse Signals and Score ICP",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Fuse Signals & Compute 0-100 ICP Score": {
+    "Fuse Signals and Score ICP": {
       "main": [
         [
           {
-            "node": "Needs AI Personalization?",
+            "node": "If Lead Qualifies for AI",
             "type": "main",
             "index": 0
           },
@@ -894,11 +957,11 @@
         ]
       ]
     },
-    "Needs AI Personalization?": {
+    "If Lead Qualifies for AI": {
       "main": [
         [
           {
-            "node": "Draft AI Account Brief & Outreach",
+            "node": "Draft AI Account Outreach",
             "type": "main",
             "index": 0
           }
@@ -912,40 +975,40 @@
         ]
       ]
     },
-    "OpenAI Chat Model": {
+    "OpenAI GPT-4o Mini Model": {
       "ai_languageModel": [
         [
           {
-            "node": "Draft AI Account Brief & Outreach",
+            "node": "Draft AI Account Outreach",
             "type": "ai_languageModel",
             "index": 0
           }
         ]
       ]
     },
-    "Structured Output Parser": {
+    "Parse Outreach JSON Schema": {
       "ai_outputParser": [
         [
           {
-            "node": "Draft AI Account Brief & Outreach",
+            "node": "Draft AI Account Outreach",
             "type": "ai_outputParser",
             "index": 0
           }
         ]
       ]
     },
-    "Draft AI Account Brief & Outreach": {
+    "Draft AI Account Outreach": {
       "main": [
         [
           {
-            "node": "Attach AI Draft to Lead Record",
+            "node": "Attach AI Draft to Lead",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Attach AI Draft to Lead Record": {
+    "Attach AI Draft to Lead": {
       "main": [
         [
           {
@@ -960,35 +1023,35 @@
       "main": [
         [
           {
-            "node": "Upsert Hot Lead to Sheets CRM",
+            "node": "Upsert Hot Lead in Sheets",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Upsert Warm Lead to Sheets CRM",
+            "node": "Upsert Warm Lead in Sheets",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Log Social-Only Account to Sheets",
+            "node": "Log Social Lead in Sheets",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Log Null-MX / Unreachable to Suppression Tab",
+            "node": "Log Null-MX to Suppression Sheet",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Upsert Hot Lead to Sheets CRM": {
+    "Upsert Hot Lead in Sheets": {
       "main": [
         [
           {
@@ -997,18 +1060,18 @@
             "index": 0
           },
           {
-            "node": "Alert Sales on Hot Account (Slack)",
+            "node": "Alert Sales in Slack",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Error Trigger": {
+    "On Workflow Error Trigger": {
       "main": [
         [
           {
-            "node": "Notify Ops on Workflow Error (Slack)",
+            "node": "Notify Ops Errors in Slack",
             "type": "main",
             "index": 0
           }
